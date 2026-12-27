@@ -15,7 +15,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 
 import com.android.billingclient.api.ProductDetails;
-import com.nutspower.nutsgamesdk.R;
 import com.nutsplay.nopagesdk.api.FbLoginListener;
 import com.nutsplay.nopagesdk.beans.InitParameter;
 import com.nutsplay.nopagesdk.beans.PayResult;
@@ -27,6 +26,7 @@ import com.nutsplay.nopagesdk.callback.InitCallBack;
 import com.nutsplay.nopagesdk.callback.InstallCallBack;
 import com.nutsplay.nopagesdk.callback.LogOutCallBack;
 import com.nutsplay.nopagesdk.callback.LoginCallBack;
+import com.nutsplay.nopagesdk.callback.NetCallBack;
 import com.nutsplay.nopagesdk.callback.PurchaseCallBack;
 import com.nutsplay.nopagesdk.callback.ResultCallBack;
 import com.nutsplay.nopagesdk.callback.SDKGetSkuDetailsCallback;
@@ -36,11 +36,13 @@ import com.nutsplay.nopagesdk.callback.isThirdPaySupportCallBack;
 import com.nutsplay.nopagesdk.facebook.FacebookUser;
 import com.nutsplay.nopagesdk.kernel.SDK;
 import com.nutsplay.nopagesdk.kernel.SDKConstant;
+import com.nutsplay.nopagesdk.manager.GooglePayHelp;
 import com.nutsplay.nopagesdk.manager.HelpShiftManager;
 import com.nutsplay.nopagesdk.ui.SDKBaseActivity;
 import com.nutsplay.nopagesdk.utils.DeviceUtils;
 import com.nutsplay.nopagesdk.utils.FileUtils;
 import com.nutspower.commonlibrary.utils.LogUtils;
+import com.nutspower.nutsgamesdk.R;
 
 import net.aihelp.config.UserConfig;
 
@@ -59,8 +61,8 @@ public class MainActivity extends SDKBaseActivity {
 //    private String buglyId = "36386748bb";
 
     String referenceId = "com.familygo.simgame.android.googleplay.1";
-//    private String clientId = "5dad5c14e73f210d548bf491";//海战（sdk测试）
-    private String clientId = "67fd2b2395b52694179f8ffb";//FT2
+    private String clientId = "5dad5c14e73f210d548bf491";//海战（sdk测试）
+//    private String clientId = "67fd2b2395b52694179f8ffb";//FT2
 
     private String appsflyerId = "VBmCBKvNg5uvd4iiLZSx7J";
     private String buglyId = "36386748bb";
@@ -100,7 +102,7 @@ public class MainActivity extends SDKBaseActivity {
     public void initSDK(View view) {
         InitParameter initParameter = new InitParameter();
         initParameter.setClientId(clientId);
-        initParameter.setLanguage("tr");
+        initParameter.setLanguage("ro");
         initParameter.setDebug(true);
         initParameter.setHasUI(true);
         initParameter.setPushLogUrl("");//为空则不走游戏的日志上报地址
@@ -248,24 +250,17 @@ public class MainActivity extends SDKBaseActivity {
      * 第三方支付
      */
     public void thirdPay(View view){
-         SDK.getInstance().sdkPurchase(this, "0", referenceId, "testXsolla","Xsolla", new PurchaseCallBack() {
-            @Override
-            public void onSuccess(PayResult payResult) {
-                if (payResult == null) return;
-                String orderid= payResult.getOrderid();
-                showLog("Xsolla支付成功" + payResult.toString());
-            }
+         SDK.getInstance().sdkPurchaseWithChannel(this, "0", referenceId, "test", "xsolla", new NetCallBack() {
+             @Override
+             public void onSuccess(String result) {
+                 showLog("Xsolla支付成功"+result);
+             }
 
-            @Override
-            public void onCancel() {
-                showLog("Xsolla支付取消");
-            }
-
-            @Override
-            public void onFailure(int code, String msg) {
-                showLog("Xsolla支付失败：code:" +code+ ",  msg:"+msg);
-            }
-        });
+             @Override
+             public void onFailure(String msg) {
+                 showLog("Xsolla支付失败："+msg);
+             }
+         });
     }
 
 
@@ -419,10 +414,15 @@ public class MainActivity extends SDKBaseActivity {
      * id，印度尼西亚语
      * ru:俄语
      * tr:土耳其语
-     *
-     *
-     * 荷兰af
-     * 孟加拉bn
+     * nl //荷兰语
+     * pl //波兰语
+     * sv //瑞典语
+     * cs //捷克语
+     * uz //乌兹别克语
+     * nb //挪威语
+     * da //丹麦语
+     * ro //罗马尼亚语
+     * hu //匈牙利语
      *
      * @param view
      */
@@ -960,7 +960,7 @@ public class MainActivity extends SDKBaseActivity {
     /**
      * 判断当前国家是不是支持第三方支付
      */
-    public void isUSAArea(View view){
+    public void isSupportThirdPay(View view){
         SDK.getInstance().isSupportThirdPay(this, new isThirdPaySupportCallBack() {
             @Override
             public void onSuccess(boolean support) {
@@ -1170,5 +1170,55 @@ public class MainActivity extends SDKBaseActivity {
         }).start();
     }
 
+    /**
+     * ==========================================================================================
+     * ==========================================================================================
+     * FT：
+     * 新增 2 个接口
+     * ==========================================================================================
+     */
 
+    public void queryOptions(View view){
+        SDK.getInstance().getPaymentOptions(this, new NetCallBack() {
+            @Override
+            public void onSuccess(String paymentOptions) {
+                showLog("查询支付方式成功："+paymentOptions);
+            }
+
+            @Override
+            public void onFailure(String msg) {
+                showLog("查询支付方式失败："+":"+msg);
+
+            }
+        });
+    }
+
+    public void newPay(View view){
+
+        SDK.getInstance().sdkPurchaseWithChannel(this, "0",referenceId, "test", "xsolla", new NetCallBack() {
+            @Override
+            public void onSuccess(String result) {
+                showLog("Xsolla支付:" + result);
+            }
+
+            @Override
+            public void onFailure(String msg) {
+                showLog("Xsolla支付失败："+msg);
+            }
+        });
+    }
+
+    public void getCountryCode(View view){
+        GooglePayHelp.getInstance().getUserCountry(this, new NetCallBack() {
+            @Override
+            public void onSuccess(String result) {
+                showLog("用户国家代码："+result);
+            }
+
+            @Override
+            public void onFailure(String msg) {
+
+            }
+        });
+    }
 }

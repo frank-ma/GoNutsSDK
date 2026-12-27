@@ -1,24 +1,27 @@
 package com.nutsplay.nopagesdk.beans;
 
+import com.google.gson.annotations.SerializedName;
 import java.io.Serializable;
+import java.util.List;
 
 
 /**
  * 初始化成功返回之对象
  *
  */
+//@lombok.Data
 public class SDKInitModel implements Serializable {
 
 
     /**
      * code : 1
-     * data : {"ID":"5d7f63a6e73f2146c4b1e731","code":"Pokemon","name":"宠物小精灵","icon":"","debug_mark":0,"story_mark":0,"policy_txt":"NO POLICY"}
-     * message : "success"
+     * message : success
+     * data : {"payment_channels":[{"channel":"xsolla","regions":["RU"],"exclusive":false,"enabled":true}],"ID":"67fd2b2395b52694179f8ffb","code":"FamilyGo_AND","name":"Family Go!  Lifetime Sim game","icon":"","debug_mark":0,"story_mark":0,"policy_txt":"                          ","third_pay_area":"US","bundle_id":"com.familygo.simgame"}
      */
 
     private int code;
-    private DataBean data;
     private String message;
+    private DataBean data;
 
     public int getCode() {
         return code;
@@ -26,14 +29,6 @@ public class SDKInitModel implements Serializable {
 
     public void setCode(int code) {
         this.code = code;
-    }
-
-    public DataBean getData() {
-        return data;
-    }
-
-    public void setData(DataBean data) {
-        this.data = data;
     }
 
     public String getMessage() {
@@ -44,36 +39,46 @@ public class SDKInitModel implements Serializable {
         this.message = message;
     }
 
+    public DataBean getData() {
+        return data;
+    }
+
+    public void setData(DataBean data) {
+        this.data = data;
+    }
+
     public static class DataBean implements Serializable {
         /**
-         * "ID":"5d7f63a6e73f2146c4b1e731","code":"Goblin","name":"Goblin's very busy","icon":"","debug_mark":0,"story_mark":0,"policy_txt":"NO POLICY", "third_pay_area":"TW,UA,US,ZA",
-         *         "bundle_id":"com.nuts.test"
+         * payment_channels : [{"channel":"xsolla","regions":["RU"],"exclusive":false,"enabled":true}]
+         * ID : 67fd2b2395b52694179f8ffb
+         * code : FamilyGo_AND
+         * name : Family Go!  Lifetime Sim game
+         * icon :
+         * debug_mark : 0
+         * story_mark : 0
+         * policy_txt :
+         * third_pay_area : US
+         * bundle_id : com.familygo.simgame
          */
 
-        private String ID;
-        private String code;
-        private String name;
-        private String icon;
-        private int debug_mark;
-        private int story_mark;
+        @SerializedName("ID")
+        private String id="";
+        private String code="";
+        private String name="";
+        private String icon="";
+        private int debug_mark=0;
+        private int story_mark=0;
         private String policy_txt="";
+        private String third_pay_area="";
+        private String bundle_id="";
+        private List<PaymentChannelsBean> payment_channels;
 
-        private String third_pay_area = "";
-
-        public String getThird_pay_area() {
-            return third_pay_area;
+        public String getId() {
+            return id;
         }
 
-        public void setThird_pay_area(String third_pay_area) {
-            this.third_pay_area = third_pay_area;
-        }
-
-        public String getID() {
-            return ID;
-        }
-
-        public void setID(String ID) {
-            this.ID = ID;
+        public void setId(String id) {
+            this.id = id;
         }
 
         public String getCode() {
@@ -124,26 +129,75 @@ public class SDKInitModel implements Serializable {
             this.policy_txt = policy_txt;
         }
 
-        @Override
-        public String toString() {
-            return "DataBean{" +
-                    "ID='" + ID + '\'' +
-                    ", code='" + code + '\'' +
-                    ", name='" + name + '\'' +
-                    ", icon='" + icon + '\'' +
-                    ", debug_mark=" + debug_mark +
-                    ", story_mark=" + story_mark +
-                    ", policy_txt='" + policy_txt + '\'' +
-                    '}';
+        public String getThird_pay_area() {
+            return third_pay_area;
         }
-    }
 
-    @Override
-    public String toString() {
-        return "SDKInitModel{" +
-                "code=" + code +
-                ", data=" + data +
-                ", message='" + message + '\'' +
-                '}';
+        public void setThird_pay_area(String third_pay_area) {
+            this.third_pay_area = third_pay_area;
+        }
+
+        public String getBundle_id() {
+            return bundle_id;
+        }
+
+        public void setBundle_id(String bundle_id) {
+            this.bundle_id = bundle_id;
+        }
+
+        public List<PaymentChannelsBean> getPayment_channels() {
+            return payment_channels;
+        }
+
+        public void setPayment_channels(List<PaymentChannelsBean> payment_channels) {
+            this.payment_channels = payment_channels;
+        }
+
+        //        @lombok.Data
+        public static class PaymentChannelsBean implements Serializable {
+            /**
+             * channel : xsolla
+             * regions : ["RU"]
+             * exclusive : false
+             * enabled : true
+             */
+
+            private String channel="";
+            private boolean exclusive = false;
+            private boolean enabled = false;
+            private List<String> regions;
+
+            public String getChannel() {
+                return channel;
+            }
+
+            public void setChannel(String channel) {
+                this.channel = channel;
+            }
+
+            public boolean isExclusive() {
+                return exclusive;
+            }
+
+            public void setExclusive(boolean exclusive) {
+                this.exclusive = exclusive;
+            }
+
+            public boolean isEnabled() {
+                return enabled;
+            }
+
+            public void setEnabled(boolean enabled) {
+                this.enabled = enabled;
+            }
+
+            public List<String> getRegions() {
+                return regions;
+            }
+
+            public void setRegions(List<String> regions) {
+                this.regions = regions;
+            }
+        }
     }
 }

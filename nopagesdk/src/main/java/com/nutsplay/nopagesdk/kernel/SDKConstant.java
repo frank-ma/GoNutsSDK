@@ -7,6 +7,11 @@ package com.nutsplay.nopagesdk.kernel;
  */
 public class SDKConstant {
 
+    //支付状态
+    public static final String PAID = "paid";
+    public static final String FAILED = "failed";
+    public static final String PENDING = "pending";
+
     public static final int LANDSCAPE = 0;//横屏
     public static final int PORTRAIT = 1;//竖屏
     public static final String Login = "login";

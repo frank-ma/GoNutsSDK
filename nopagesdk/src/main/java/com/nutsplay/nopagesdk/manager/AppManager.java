@@ -33,6 +33,11 @@ public class AppManager {
             intent.putExtra("OpenData0",data[0]);
             intent.putExtra("OpenData1",data[1]);
         }
+        if (data.length == 3){
+            intent.putExtra("OpenData0",data[0]);
+            intent.putExtra("OpenData1",data[1]);
+            intent.putExtra("PayChannel",data[2]);
+        }
         currActivity.startActivity(intent);
         currActivity.overridePendingTransition(android.R.anim.fade_in,android.R.anim.fade_out);
     }

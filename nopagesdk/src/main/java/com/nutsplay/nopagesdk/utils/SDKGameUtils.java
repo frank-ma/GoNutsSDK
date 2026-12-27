@@ -944,6 +944,43 @@ public class SDKGameUtils {
     }
 
     /**
+     * 获取当前用户的国家或地区
+     * 根据 GP 商店获取
+     * @param context
+     * @return
+     *
+     *         GetBillingConfigParams params = GetBillingConfigParams.newBuilder().build();
+     *             billingClient.getBillingConfigAsync(params, (billingResult, billingConfig) -> {
+     *                 if (billingResult.getResponseCode() == BillingResponseCode.OK && billingConfig != null) {
+     *                     String countryCode = billingConfig.getCountryCode(); // ISO-3166-1 alpha-2，如 "US"
+     *                 }
+     *             });
+     */
+    public static String getUserRegions(Activity context){
+
+        try {
+            TelephonyManager telephonyManager = (TelephonyManager) context.getSystemService(Context.TELEPHONY_SERVICE);
+            String country = Locale.getDefault().getCountry().toUpperCase(Locale.ROOT); //都转成大写
+            if (telephonyManager == null ) {
+                //平板/无 SIM 设备：getSystemService 可能返回 null
+                return country;
+            }
+            String simCountryIso = telephonyManager.getSimCountryIso().toUpperCase(Locale.ROOT); //都转成大写
+            if (StringUtils.isEmpty(simCountryIso)){
+                // 获取不到 SIM 卡
+                return country;
+            } else {
+                //能获取到 SIM 卡
+                LogUtils.e("simCountryIso",simCountryIso);
+                return simCountryIso;
+            }
+        }catch (Exception e){
+            e.printStackTrace();
+            return "";
+        }
+    }
+
+    /**
      * 判断该地区是否支持 Xsolla 第三方支付
      * @param context 上下文
      * @param areas 坚果后台配置的已支持三方支付的国家代码组合

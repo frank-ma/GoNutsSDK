@@ -20,10 +20,27 @@
 
     <application>
 
+        <!-- 接收支付宝取消/完成支付后的外部回跳，避免跳到系统浏览器 -->
         <activity
             android:name="com.nutsplay.nopagesdk.ui.PayWebActivity"
             android:configChanges="orientation|screenLayout|screenSize|layoutDirection|keyboardHidden|keyboard"
-            android:exported="false"/>
+            android:exported="true"
+            android:launchMode="singleTop">
+            <!-- 服务端可把 quit_url / return_url 配成该自定义 scheme，100% 回到本 App -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="nopaysdk" android:host="pay" />
+            </intent-filter>
+            <!-- 兜底接管扫码支付取消后支付宝打开的 qr.alipay.com 结果页 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="qr.alipay.com" />
+            </intent-filter>
+        </activity>
         <activity
             android:name="com.nutsplay.nopagesdk.ui.FBLoginActivity"
             android:configChanges="orientation|screenLayout|screenSize|layoutDirection|keyboardHidden|keyboard"
@@ -69,5 +86,17 @@
 <!--        </service>-->
 
     </application>
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="alipays" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="weixin" />
+        </intent>
+        <package android:name="com.eg.android.AlipayGphone" />
+    </queries>
 
 </manifest>

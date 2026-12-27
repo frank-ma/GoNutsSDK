@@ -16,6 +16,7 @@ import com.nutsplay.nopagesdk.callback.InitCallBack;
 import com.nutsplay.nopagesdk.callback.InstallCallBack;
 import com.nutsplay.nopagesdk.callback.LogOutCallBack;
 import com.nutsplay.nopagesdk.callback.LoginCallBack;
+import com.nutsplay.nopagesdk.callback.NetCallBack;
 import com.nutsplay.nopagesdk.callback.PurchaseCallBack;
 import com.nutsplay.nopagesdk.callback.ResultCallBack;
 import com.nutsplay.nopagesdk.callback.SDKGetSkuDetailsCallback;
@@ -241,13 +242,11 @@ public class SDK {
         SDKManager.getInstance().sdkPurchase(activity, serverId, referenceId, gameExt, purchaseCallBack);
     }
 
-    public void sdkPurchase(final Activity activity, String serverId, final String referenceId, String gameExt, String payType,final PurchaseCallBack purchaseCallBack) {
-        if (StringUtils.isNotBlank(payType) && payType.equalsIgnoreCase("Xsolla")){
-            SDKManager.getInstance().payByXsolla(activity, serverId, referenceId, gameExt, purchaseCallBack);
-        }else {
-            SDKManager.getInstance().sdkPurchase(activity, serverId, referenceId, gameExt, purchaseCallBack);
-        }
-    }
+//    public void sdkPurchase(final Activity activity, String serverId, final String referenceId, String gameExt,String channel, final PurchaseCallBack purchaseCallBack) {
+//        SDKManager.getInstance().sdkPurchaseWithChannel(activity, serverId, referenceId, gameExt, channel,purchaseCallBack);
+//    }
+
+
 
     /**
      * 第三方支付接口
@@ -575,4 +574,37 @@ public class SDK {
 //    public void firebaseGetToken(OnCompleteListener<String> completeListener) {
 //        FirebaseMessaging.getInstance().getToken().addOnCompleteListener(completeListener);
 //    }
+
+
+    /**
+     * ======================================================================
+     *     新增 2 个接口
+     * ======================================================================
+     */
+    /**
+     * 这一步是告诉游戏客户端，当前国家适用哪些支付方式
+     * @param activity
+     * @param callback
+     */
+    public void getPaymentOptions(Activity activity, NetCallBack callback){
+        SDKManager.getInstance().getPaymentOptions(activity,callback);
+    }
+
+
+    /**
+     * 按指定渠道发起支付
+     * 实际上是：发起支付后lavata服务器再建单（建单是lavata服务器建单，游戏服已经先建单了）
+     * @param activity
+     * @param serverId
+     * @param referenceId
+     * @param gameExt
+     * @param channel
+     * 原来用的是PurchaseCallBack，现在根据文档改成 NetCallback
+     */
+    public void sdkPurchaseWithChannel(Activity activity, String serverId, String referenceId,
+                                       String gameExt, String channel, NetCallBack netCallBack){
+        SDKManager.getInstance().sdkPurchaseWithChannel(activity,serverId,referenceId,gameExt,channel,netCallBack);
+    }
+
+
 }

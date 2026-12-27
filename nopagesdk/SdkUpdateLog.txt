@@ -1,5 +1,37 @@
 
-//1.接入新的三方支付Aghanim,暂定有原始接入的方式
+****************************************************************
+gosdk_v7.7(For FT)(20261227) 第一版
+新增两个接口：
+1.下单前查询渠道接口
+public void getPaymentOptions(Activity activity, NetCallBack callback);
+2.按指定渠道发起支付接口
+SDK.getInstance().sdkPurchaseWithChannel(Activity activity, String serverId, String referenceId,
+                                       String gameExt, String channel, NetCallBack netCallBack)
+
+1示例：
+   SDK.getInstance().getPaymentOptions(this, new NetCallBack() {
+            @Override
+            public void onSuccess(String paymentOptions) {
+                showLog("查询支付方式成功："+paymentOptions);
+            }
+
+            @Override
+            public void onFailure(String msg) {
+                showLog("查询支付方式失败："+":"+msg);
+            }
+        });
+2示例：
+        SDK.getInstance().sdkPurchaseWithChannel(this, "0",referenceId, "test", "xsolla", new NetCallBack() {
+            @Override
+            public void onSuccess(String result) {
+                showLog("Xsolla支付:" + result);
+            }
+
+            @Override
+            public void onFailure(String msg) {
+                showLog("Xsolla支付失败："+msg);
+            }
+        });
 ****************************************************************
 gosdk_v7.6(For FT)(20261104)
 1.新增9种语言的适配：

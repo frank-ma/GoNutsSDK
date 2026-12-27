@@ -14,6 +14,7 @@ import com.android.billingclient.api.BillingFlowParams;
 import com.android.billingclient.api.BillingResult;
 import com.android.billingclient.api.ConsumeParams;
 import com.android.billingclient.api.ConsumeResponseListener;
+import com.android.billingclient.api.GetBillingConfigParams;
 import com.android.billingclient.api.PendingPurchasesParams;
 import com.android.billingclient.api.ProductDetails;
 import com.android.billingclient.api.ProductDetailsResponseListener;
@@ -988,6 +989,33 @@ public class GooglePayHelp implements PurchasesUpdatedListener {
         SDKManager.getInstance().hideProgress();
         if (SDKManager.getInstance().getPurchaseCallBack() != null) {
             SDKManager.getInstance().getPurchaseCallBack().onSuccess(payParams);
+        }
+    }
+
+    /**
+     * 读取用户谷歌商店配置的国家
+     * @param activity
+     * @return
+     */
+    public void getUserCountry(Activity activity,NetCallBack callBack){
+        try {
+            if (billingClient == null) {
+                PendingPurchasesParams params = PendingPurchasesParams.newBuilder().enableOneTimeProducts().build();
+                billingClient = BillingClient.newBuilder(activity)
+                        .setListener(this)
+                        .enablePendingPurchases(params)
+                        .enableAutoServiceReconnection()//启动自动重连
+                        .build();
+            }
+            GetBillingConfigParams configParams = GetBillingConfigParams.newBuilder().build();
+            billingClient.getBillingConfigAsync(configParams, (billingResult, billingConfig) -> {
+                if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK && billingConfig != null) {
+                    callBack.onSuccess(billingConfig.getCountryCode());// ISO-3166-1 alpha-2，如 "US"
+                }
+            });
+        }catch (Exception e){
+            callBack.onFailure(e.getMessage());
+            e.printStackTrace();
         }
     }
 

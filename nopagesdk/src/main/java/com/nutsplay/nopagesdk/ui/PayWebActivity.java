@@ -1,13 +1,14 @@
 package com.nutsplay.nopagesdk.ui;
 
 import android.annotation.SuppressLint;
+import android.content.Intent;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
-import android.webkit.WebViewClient;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
 
@@ -22,6 +23,8 @@ import com.nutsplay.nopagesdk.kernel.SDKManager;
 import com.nutsplay.nopagesdk.manager.ApiManager;
 import com.nutsplay.nopagesdk.manager.TrackingManager;
 import com.nutsplay.nopagesdk.network.GsonUtils;
+import com.nutsplay.nopagesdk.utils.AlipayH5Interceptor;
+import com.nutsplay.nopagesdk.utils.PaymentWebViewClient;
 import com.nutsplay.nopagesdk.utils.SDKResUtils;
 import com.nutsplay.nopagesdk.utils.encryption.AESUtils;
 import com.nutsplay.nopagesdk.utils.encryption.RSAUtils;
@@ -49,7 +52,9 @@ public class PayWebActivity extends BaseActivity {
     private WebView webView;
     private ProgressBar progressBar;
     private ImageView closeView;
-    private String transactionId="";
+    private String transactionId = "", payChannel = "";
+    /** 已调起支付宝等外部支付 App，切回前台时关闭支付页并触发查单 */
+    private boolean waitingPayResult = false;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -69,13 +74,31 @@ public class PayWebActivity extends BaseActivity {
     @SuppressLint("SetJavaScriptEnabled")
     private void initWebView() {
         if (webView == null) return;
-        webView.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                LogUtils.e(TAG, "payweburl---------" + url);
-                return super.shouldOverrideUrlLoading(view, url);
+//        webView.setWebViewClient(new WebViewClient() {
+//            @Override
+//            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+//                LogUtils.e(TAG, "payweburl---------" + url);
+//                return super.shouldOverrideUrlLoading(view, url);
+//            }
+//        });
+
+        AlipayH5Interceptor alipayInterceptor = new AlipayH5Interceptor((activity, webView, resultCode, returnUrl) -> {
+            if ("6001".equals(resultCode)) {
+                // 用户取消支付，直接回到自己的订单页 / 关闭支付页
+//                webView.goBack(); // 或 finish() / 加载订单页
+                finish();
+            } else if ("9000".equals(resultCode)) {
+                // 客户端提示成功，最终状态仍以服务端查单为准
+                if (!TextUtils.isEmpty(returnUrl)) webView.loadUrl(returnUrl);
             }
         });
+
+        webView.setWebViewClient(new PaymentWebViewClient()
+                .setAlipayH5Interceptor(alipayInterceptor)
+                .setOnExternalAppLaunchedListener((context, url, scheme) -> {
+                    LogUtils.e(TAG, "launched external pay app: " + scheme + " | " + url);
+                    waitingPayResult = true;
+                }));
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onProgressChanged(WebView view, int newProgress) {
@@ -100,6 +123,7 @@ public class PayWebActivity extends BaseActivity {
             webView.loadUrl(payUrl);
         }
         transactionId = getIntent().getStringExtra("OpenData1");
+        payChannel = getIntent().getStringExtra("PayChannel");
 
         //关闭按钮
         closeView.setOnClickListener(new View.OnClickListener() {
@@ -110,20 +134,39 @@ public class PayWebActivity extends BaseActivity {
         });
     }
 
-//    @Override
-//    public void onBackPressed() {
-//        if (webView.canGoBack()) {
-//            webView.goBack();
-//        } else {
-//            queryOrderStatus(transactionId);
-//            super.onBackPressed();
-//        }
-//    }
+    /**
+     * 接收支付宝取消/完成支付后的外部回跳（Manifest 中声明的 nopaysdk://pay 与 https://qr.alipay.com）。
+     * 收到后直接关闭页面，由 onDestroy 中的 queryOrderStatus 向服务端确认订单状态。
+     */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        LogUtils.e(TAG, "onNewIntent: " + (intent == null ? "" : intent.getData()));
+        waitingPayResult = false;
+        finish();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // 用户未走 intent-filter 而是手动切回 App 时的兜底
+        if (waitingPayResult) {
+            waitingPayResult = false;
+            finish();
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        // 支付页返回时统一关闭并查单，避免 goBack 回到唤起支付的中间页导致重复支付
+        finish();
+    }
 
     @Override
     protected void onDestroy() {
         //查询订单支付状态
-        queryOrderStatus(transactionId);
+        queryOrderStatus(transactionId,payChannel);
         super.onDestroy();
     }
 
@@ -131,7 +174,7 @@ public class PayWebActivity extends BaseActivity {
      * 页面关闭的时候，查询订单支付状态，
      * 以免玩家非常规操作直接关闭支付成功的页面，统计不到数据
      */
-    private void queryOrderStatus(String transactionId) {
+    private void queryOrderStatus(String transactionId,String payChannel) {
         try {
             final String aesKey = AESUtils.generate16SecretKey();
             final String ivParameter = AESUtils.generate16SecretKey();
@@ -157,9 +200,8 @@ public class PayWebActivity extends BaseActivity {
                             String orderId = orderModel.getData().getTransactionId();
                             double price = orderModel.getData().getPrice();
                             String currency = orderModel.getData().getCurrency();
-                            String type = "XSOLLA";
 
-                            handleAfterPurchaseSuccess(orderId, String.valueOf(price), currency, type);
+                            handleAfterPurchaseSuccess(orderId, String.valueOf(price), currency, payChannel);
 
                         } else {
                             LogUtils.e(TAG, "SDKQueryOrderStatus---onSuccess:" + orderModel.getMessage());

@@ -26,6 +26,7 @@ import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
 import com.nutsplay.nopagesdk.api.FbLoginListener;
 import com.nutsplay.nopagesdk.api.GoogleLoginListener;
 import com.nutsplay.nopagesdk.beans.InitParameter;
+import com.nutsplay.nopagesdk.beans.PayResult;
 import com.nutsplay.nopagesdk.beans.SDKInitModel;
 import com.nutsplay.nopagesdk.beans.SDKLoginModel;
 import com.nutsplay.nopagesdk.beans.SDKOrderModel;
@@ -89,8 +90,10 @@ import org.json.JSONObject;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -618,6 +621,7 @@ public class SDKManager {
 
 //                    LogUtils.d(TAG, "SDKInitGo---" + aesKey + "|" + result);
                     String decodeData = AESUtils.decrypt(result, aesKey, ivParameter);
+                    //LogUtils.e(TAG,"初始化返回结果："+decodeData);
                     SDKInitModel initgoBean = (SDKInitModel) GsonUtils.json2Bean(decodeData, SDKInitModel.class);
                     if (initgoBean == null) {
                         initCallBackListener.onFailure(SDKConstant.init_initgoBean_null, "InitGoBean is null.");
@@ -626,7 +630,7 @@ public class SDKManager {
                     }
                     if (initgoBean.getCode() == 1) {
                         sdkUploadLog("22", "SDKInitGo_epsilon code == 1");
-                        LogUtils.d(TAG, "SDKInitGo成功 " + initgoBean.getMessage());
+                        LogUtils.d(TAG, "SDKInitGo成功 " + initgoBean.toString());
                         setInitData(initgoBean);
 
                         doCallback(initCallBackListener);
@@ -2116,9 +2120,112 @@ public class SDKManager {
                             LogUtils.d(TAG, "payurl:" + payUrl + "    " + channelCode);
                             if (StringUtils.isNotBlank(payUrl)) {
                                 //使用WebPay
-                                AppManager.startActivityWithData(PayWebActivity.class, payUrl, transactionId);
+                                AppManager.startActivityWithData(PayWebActivity.class, payUrl, transactionId,"Xsolla");
                             } else {
                                 purchaseCallBack.onFailure(NutsCode.ERROR, "Xsolla payUrl is empty");
+                            }
+
+                        } else {
+                            hideProgress();
+                            LogUtils.e(TAG, "sdkMakeOrder---onSuccess:" + orderModel.getMessage());
+                            SDKGameUtils.showServiceInfo(orderModel.getCode(), orderModel.getMessage());
+                            purchaseCallBack.onFailure(orderModel.getCode(), orderModel.getMessage());
+                        }
+                    } catch (Exception e) {
+                        hideProgress();
+                        e.printStackTrace();
+                    }
+                }
+
+                @Override
+                public void onFailure(String errorMsg) {
+                    hideProgress();
+                    LogUtils.e(TAG, "sdkMakeOrder---onFailure:" + errorMsg);
+                    purchaseCallBack.onFailure(SDKConstant.network_error, errorMsg);
+                }
+            });
+
+        } catch (Exception e) {
+            hideProgress();
+            e.printStackTrace();
+        }
+    }
+
+    /**
+     * SDK Aghanim下单接口
+     *
+     * @param activity
+     * @param purchaseCallBack
+     */
+    public void payByAghanim(final Activity activity, String serverId, final String referenceId, String gameExt, final PurchaseCallBack purchaseCallBack) {
+
+        try {
+            if (activity == null) {
+                System.out.println("sdkMakeOrder failed:Activity is null.");
+                return;
+            }
+            setActivity(activity);
+
+            if (purchaseCallBack == null) {
+                System.out.println("sdkMakeOrder failed:purchaseCallBack is null.");
+                return;
+            }
+
+            setPurchaseCallBack(purchaseCallBack);
+
+            if (serverId == null || referenceId == null || gameExt == null) {
+                purchaseCallBack.onFailure(SDKConstant.parameter_is_null, "serverId or referenceId or gameExt is null");
+                return;
+            }
+
+            if (!isInitStatus()) {
+                SDKToast.getInstance().ToastShow("The SDK is not initialized.", 3);
+                return;
+            }
+
+            if (getUser() == null || StringUtils.isBlank(getUser().getTicket())) {
+                SDKToast.getInstance().ToastShow("Please login first.", 3);
+                return;
+            }
+
+            final String aesKey = AESUtils.generate16SecretKey();
+            final String ivParameter = AESUtils.generate16SecretKey();
+            String publicKey = SPManager.getInstance(activity).getString(SPKey.PUBLIC_KEY);
+            String aesKey16byRSA = RSAUtils.encryptData(aesKey.getBytes(), RSAUtils.loadPublicKey(publicKey));
+
+            showProgress(activity);
+            ApiManager.getInstance().SDKAghanimMakeOrder(aesKey, ivParameter, aesKey16byRSA, serverId, referenceId, gameExt, new NetCallBack() {
+                @Override
+                public void onSuccess(String result) {
+
+                    LogUtils.e(TAG, "sdkMakeOrder---onSuccess:" + aesKey + "|" + result);
+                    if (result == null || result.isEmpty()) {
+                        purchaseCallBack.onFailure(SDKConstant.result_is_null, "Make Order:result is null.");
+                        return;
+                    }
+                    try {
+                        String decodeData = AESUtils.decrypt(result, aesKey, ivParameter);
+                        LogUtils.d(TAG, "下单:" + decodeData);
+                        SDKOrderModel orderModel = (SDKOrderModel) GsonUtils.json2Bean(decodeData, SDKOrderModel.class);
+                        if (orderModel == null) {
+                            purchaseCallBack.onFailure(SDKConstant.model_is_null, "Make Order:orderModel is null.");
+                            return;
+                        }
+                        if (orderModel.getCode() == 1) {
+                            //创建订单成功
+                            String transactionId = orderModel.getData().getTransactionId();//订单号
+
+                            //下单追踪
+                            TrackingManager.makeOrderTrack(orderModel.getData().getPrice(), "USD", transactionId, "success");
+
+                            String payUrl = orderModel.getData().getPayUrl();
+                            String channelCode = orderModel.getData().getChannelCode();
+                            LogUtils.d(TAG, "payurl:" + payUrl + "    " + channelCode);
+                            if (StringUtils.isNotBlank(payUrl)) {
+                                //使用WebPay
+                                AppManager.startActivityWithData(PayWebActivity.class, payUrl, transactionId,"Aghanim");
+                            } else {
+                                purchaseCallBack.onFailure(NutsCode.ERROR, "Aghanim payUrl is empty");
                             }
 
                         } else {
@@ -3977,5 +4084,126 @@ public class SDKManager {
             e.printStackTrace();
         }
 
+    }
+
+    /**
+     * 这一步是告诉游戏客户端，当前适用哪些支付方式
+     * @param activity
+     * @param callback
+     */
+    public void getPaymentOptions(Activity activity, NetCallBack callback) {
+        if (callback == null) return;
+        try {
+            List<String> paymentOptions = new ArrayList<>();
+            paymentOptions.add("native");
+            String userRegions = SDKGameUtils.getUserRegions(activity).toUpperCase();//当前用户的国家或地区
+            // 获取初始化时下发的支付渠道
+            List<SDKInitModel.DataBean.PaymentChannelsBean> paymentChannels = SDKManager.getInstance().getInitData().getData().getPayment_channels();
+
+            if (paymentChannels != null && paymentChannels.size() > 0) {
+                for (SDKInitModel.DataBean.PaymentChannelsBean paymentChannel : paymentChannels) {
+                    if (paymentChannel.isExclusive()) {
+                        //独占渠道（比如RU，目前只允许三方支付，不能用原生支付：native）
+//                        加入当前国家是 RU，独占渠道打开，当前渠道可用，返回["xsolla"]
+//                        加入当前国家是 RU，独占渠道打开，当前渠道不可用，返回[]或["native"]
+//                        命中已停用的独占渠道返回 []
+                        paymentOptions.clear();
+                        if (paymentChannel.isEnabled() && paymentChannel.getRegions().contains(userRegions)) {
+                            //渠道可用+用户当前国家也匹配，才加入集合
+                            paymentOptions.add(paymentChannel.getChannel());
+                        }
+                    } else {
+                        //非独占渠道
+                        if (paymentChannel.isEnabled() && paymentChannel.getRegions().contains(userRegions)) {
+                            //渠道可用+用户当前所属国家也匹配，才加入集合
+                            paymentOptions.add(paymentChannel.getChannel());
+                        }
+                    }
+                }
+            }
+
+            //统一回调游戏客户端
+            String jsonStr = GsonUtils.tojsonString(paymentOptions);
+            callback.onSuccess(jsonStr);
+        } catch (Exception e) {
+            callback.onFailure(e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    /**
+     * 按不同渠道（原生支付，Xsolla，Aghanim）发起支付
+     * @param activity
+     * @param serverId
+     * @param referenceId
+     * @param gameExt
+     * @param channel 支付渠道
+     * @param netCallBack
+     */
+    public void sdkPurchaseWithChannel(final Activity activity, String serverId, final String referenceId, String gameExt, String channel,final NetCallBack netCallBack) {
+        if (netCallBack == null) return;
+        if (activity == null || serverId == null || referenceId == null || gameExt == null || channel == null) {
+            netCallBack.onFailure("invalid parameters");
+            return;
+        }
+        if (!isInitStatus() || getUser() == null || StringUtils.isBlank(getUser().getTicket())){
+            netCallBack.onFailure("invalid state,you must login first");
+            return;
+        }
+        channel = StringUtils.isBlank(channel) ? "native" : channel.trim().toLowerCase(Locale.ROOT);
+        if (StringUtils.isNotBlank(channel)&& channel.equalsIgnoreCase("native")){
+            SDKManager.getInstance().sdkPurchase(activity, serverId, referenceId, gameExt, new PurchaseCallBack() {
+                @Override
+                public void onSuccess(PayResult payResult) {
+                    netCallBack.onSuccess(SDKConstant.PAID);
+                }
+
+                @Override
+                public void onCancel() {
+                    netCallBack.onSuccess(SDKConstant.FAILED);
+                }
+
+                @Override
+                public void onFailure(int code, String msg) {
+                    netCallBack.onFailure(msg);
+                }
+            });
+        }else if (StringUtils.isNotBlank(channel) && channel.equalsIgnoreCase("xsolla")){
+            SDKManager.getInstance().payByXsolla(activity, serverId, referenceId, gameExt, new PurchaseCallBack() {
+                @Override
+                public void onSuccess(PayResult payResult) {
+                    netCallBack.onSuccess(SDKConstant.PAID);
+                }
+
+                @Override
+                public void onCancel() {
+                    netCallBack.onSuccess(SDKConstant.FAILED);
+                }
+
+                @Override
+                public void onFailure(int code, String msg) {
+                    netCallBack.onFailure(msg);
+                }
+            });
+        }else if (StringUtils.isNotBlank(channel) && channel.equalsIgnoreCase("aghanim")){
+            SDKManager.getInstance().payByAghanim(activity, serverId, referenceId, gameExt, new PurchaseCallBack() {
+                @Override
+                public void onSuccess(PayResult payResult) {
+                    netCallBack.onSuccess(SDKConstant.PAID);
+                }
+
+                @Override
+                public void onCancel() {
+                    netCallBack.onSuccess(SDKConstant.FAILED);
+                }
+
+                @Override
+                public void onFailure(int code, String msg) {
+                    netCallBack.onFailure(msg);
+                }
+            });
+        }else {
+            netCallBack.onFailure("unsupported channel:" + channel);
+        }
     }
 }

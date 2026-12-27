@@ -236,8 +236,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:backgroundTint="@color/colorPrimary"
-            android:onClick="isUSAArea"
-            android:text="是否美区"
+            android:onClick="isSupportThirdPay"
+            android:text="是否三方支付"
             android:visibility="visible"
             android:textColor="@color/white" />
 
@@ -250,6 +250,36 @@
             android:visibility="visible"
             android:textColor="@color/white" />
     </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <Button
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:backgroundTint="@color/colorPrimary"
+                android:onClick="queryOptions"
+                android:text="查询支付方式"
+                android:textColor="@color/white" />
+
+            <Button
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:backgroundTint="@color/colorPrimary"
+                android:onClick="newPay"
+                android:text="新支付方式"
+                android:textColor="@color/white" />
+
+            <Button
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:backgroundTint="@color/colorPrimary"
+                android:onClick="getCountryCode"
+                android:text="获取GP国家代码"
+                android:textColor="@color/white" />
+
+        </LinearLayout>
 
         <View
             android:layout_width="match_parent"
