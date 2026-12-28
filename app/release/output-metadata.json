@@ -4,7 +4,7 @@
     "type": "APK",
     "kind": "Directory"
   },
-  "applicationId": "com.nuts.test",
+  "applicationId": "com.nutspower.nutsgamesdk",
   "variantName": "release",
   "elements": [
     {
@@ -13,7 +13,7 @@
       "attributes": [],
       "versionCode": 9,
       "versionName": "4.1.4",
-      "outputFile": "goSdk_20250717_4.1.4.apk"
+      "outputFile": "goSdk_20261227_4.1.4.apk"
     }
   ],
   "elementType": "File"

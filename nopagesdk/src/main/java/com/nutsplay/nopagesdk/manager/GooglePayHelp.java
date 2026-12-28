@@ -999,20 +999,29 @@ public class GooglePayHelp implements PurchasesUpdatedListener {
      */
     public void getUserCountry(Activity activity,NetCallBack callBack){
         try {
-            if (billingClient == null) {
-                PendingPurchasesParams params = PendingPurchasesParams.newBuilder().enableOneTimeProducts().build();
-                billingClient = BillingClient.newBuilder(activity)
-                        .setListener(this)
-                        .enablePendingPurchases(params)
-                        .enableAutoServiceReconnection()//启动自动重连
-                        .build();
-            }
-            GetBillingConfigParams configParams = GetBillingConfigParams.newBuilder().build();
-            billingClient.getBillingConfigAsync(configParams, (billingResult, billingConfig) -> {
-                if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK && billingConfig != null) {
-                    callBack.onSuccess(billingConfig.getCountryCode());// ISO-3166-1 alpha-2，如 "US"
+            initGoogleIAP(activity, new BillingClientStateListener() {
+                @Override
+                public void onBillingServiceDisconnected() {
+
+                }
+
+                @Override
+                public void onBillingSetupFinished(@NonNull BillingResult billingResult) {
+                    if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK) {
+                        GetBillingConfigParams configParams = GetBillingConfigParams.newBuilder().build();
+                        billingClient.getBillingConfigAsync(configParams, (result, billingConfig) -> {
+                            if (result.getResponseCode() == BillingClient.BillingResponseCode.OK && billingConfig != null) {
+                                callBack.onSuccess(billingConfig.getCountryCode());// ISO-3166-1 alpha-2，如 "US"
+                            }else {
+                                callBack.onFailure(result.getDebugMessage());
+                            }
+                        });
+                    }else {
+                        callBack.onFailure(billingResult.getDebugMessage());
+                    }
                 }
             });
+
         }catch (Exception e){
             callBack.onFailure(e.getMessage());
             e.printStackTrace();

@@ -25,7 +25,7 @@ public class Installations {
                     writeInstallationFile(context, installation);
                 }
                 Gv_UUID = readInstallationFile(installation);
-            } catch (IOException e) {
+            } catch (Exception e) {
                 e.printStackTrace();
             }
             LogUtils.e("imei","Gv_UUID*******************"+Gv_UUID);

@@ -29,11 +29,13 @@ import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
 
 import com.nutsplay.nopagesdk.R;
+import com.nutsplay.nopagesdk.callback.NetCallBack;
 import com.nutsplay.nopagesdk.callback.isThirdPaySupportCallBack;
 import com.nutsplay.nopagesdk.callback.isUSACallBack;
 import com.nutsplay.nopagesdk.kernel.NutsCode;
 import com.nutsplay.nopagesdk.kernel.SDKLangConfig;
 import com.nutsplay.nopagesdk.kernel.SDKManager;
+import com.nutsplay.nopagesdk.manager.GooglePayHelp;
 import com.nutsplay.nopagesdk.utils.sputil.SPKey;
 import com.nutsplay.nopagesdk.utils.sputil.SPManager;
 import com.nutsplay.nopagesdk.utils.toast.SDKToast;
@@ -956,27 +958,38 @@ public class SDKGameUtils {
      *                 }
      *             });
      */
-    public static String getUserRegions(Activity context){
+    public static void getUserRegions(Activity context,NetCallBack netCallBack){
 
         try {
-            TelephonyManager telephonyManager = (TelephonyManager) context.getSystemService(Context.TELEPHONY_SERVICE);
-            String country = Locale.getDefault().getCountry().toUpperCase(Locale.ROOT); //都转成大写
-            if (telephonyManager == null ) {
-                //平板/无 SIM 设备：getSystemService 可能返回 null
-                return country;
-            }
-            String simCountryIso = telephonyManager.getSimCountryIso().toUpperCase(Locale.ROOT); //都转成大写
-            if (StringUtils.isEmpty(simCountryIso)){
-                // 获取不到 SIM 卡
-                return country;
-            } else {
-                //能获取到 SIM 卡
-                LogUtils.e("simCountryIso",simCountryIso);
-                return simCountryIso;
-            }
+            GooglePayHelp.getInstance().getUserCountry(context, new NetCallBack() {
+                @Override
+                public void onSuccess(String result) {
+                    netCallBack.onSuccess(result);
+                }
+
+                @Override
+                public void onFailure(String msg) {
+                    TelephonyManager telephonyManager = (TelephonyManager) context.getSystemService(Context.TELEPHONY_SERVICE);
+                    String country = Locale.getDefault().getCountry().toUpperCase(Locale.ROOT); //都转成大写
+                    if (telephonyManager == null) {
+                        //平板/无 SIM 设备：getSystemService 可能返回 null
+                        netCallBack.onSuccess(country);
+                    } else {
+                        String simCountryIso = telephonyManager.getSimCountryIso().toUpperCase(Locale.ROOT); //都转成大写
+                        if (StringUtils.isEmpty(simCountryIso)) {
+                            // 获取不到 SIM 卡
+                            netCallBack.onSuccess(country);
+                        } else {
+                            //能获取到 SIM 卡
+                            LogUtils.e("simCountryIso", simCountryIso);
+                            netCallBack.onSuccess(simCountryIso);
+                        }
+                    }
+                }
+            });
         }catch (Exception e){
             e.printStackTrace();
-            return "";
+            netCallBack.onFailure(e.getMessage());
         }
     }
 

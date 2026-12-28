@@ -1,4 +1,19 @@
+****************************************************************
 
+
+****************************************************************
+修复 BUG：
+修补一下漏洞：小米手机 16 返回 userID 相同的问题，Android 16，卸载重装 useriD 改变的问题。
+经云真机测试小米 Android 16，17返回的 userID 均相同，卸载重装 userID 没有变化
+
+
+如果获取的 AndroidID 为 null 的话可能 MD5后的值相同，可以规避一下这种情况
+
+****************************************************************
+gosdk_v7.7.1(For FT)(20261228)
+修改getPaymentOptions()接口逻辑：
+1.先判断地区是否匹配，再处理独占逻辑。未命中当前地区的规則直接跳过。
+2.地区来源的判断逻辑：优先取Google商店的地区，如果取不到再取 SIM 卡地区，如果无卡再取系统locale地区
 ****************************************************************
 gosdk_v7.7(For FT)(20261227) 第一版
 新增两个接口：
@@ -7,7 +22,6 @@ public void getPaymentOptions(Activity activity, NetCallBack callback);
 2.按指定渠道发起支付接口
 SDK.getInstance().sdkPurchaseWithChannel(Activity activity, String serverId, String referenceId,
                                        String gameExt, String channel, NetCallBack netCallBack)
-
 1示例：
    SDK.getInstance().getPaymentOptions(this, new NetCallBack() {
             @Override

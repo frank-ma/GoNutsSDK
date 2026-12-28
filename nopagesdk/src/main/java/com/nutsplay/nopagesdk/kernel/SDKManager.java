@@ -4096,40 +4096,78 @@ public class SDKManager {
         try {
             List<String> paymentOptions = new ArrayList<>();
             paymentOptions.add("native");
-            String userRegions = SDKGameUtils.getUserRegions(activity).toUpperCase();//当前用户的国家或地区
-            // 获取初始化时下发的支付渠道
-            List<SDKInitModel.DataBean.PaymentChannelsBean> paymentChannels = SDKManager.getInstance().getInitData().getData().getPayment_channels();
+            SDKGameUtils.getUserRegions(activity, new NetCallBack() {
+                @Override
+                public void onSuccess(String result) {
+                    String userRegions = result.toUpperCase();//当前用户的国家或地区
+                    LogUtils.e(TAG,"用户所在国家："+userRegions);
 
-            if (paymentChannels != null && paymentChannels.size() > 0) {
-                for (SDKInitModel.DataBean.PaymentChannelsBean paymentChannel : paymentChannels) {
-                    if (paymentChannel.isExclusive()) {
-                        //独占渠道（比如RU，目前只允许三方支付，不能用原生支付：native）
-//                        加入当前国家是 RU，独占渠道打开，当前渠道可用，返回["xsolla"]
-//                        加入当前国家是 RU，独占渠道打开，当前渠道不可用，返回[]或["native"]
-//                        命中已停用的独占渠道返回 []
-                        paymentOptions.clear();
-                        if (paymentChannel.isEnabled() && paymentChannel.getRegions().contains(userRegions)) {
-                            //渠道可用+用户当前国家也匹配，才加入集合
-                            paymentOptions.add(paymentChannel.getChannel());
-                        }
-                    } else {
-                        //非独占渠道
-                        if (paymentChannel.isEnabled() && paymentChannel.getRegions().contains(userRegions)) {
-                            //渠道可用+用户当前所属国家也匹配，才加入集合
-                            paymentOptions.add(paymentChannel.getChannel());
+                    // 获取初始化时下发的支付渠道
+                    List<SDKInitModel.DataBean.PaymentChannelsBean> paymentChannels = SDKManager.getInstance().getInitData().getData().getPayment_channels();
+
+                    if (paymentChannels != null && paymentChannels.size() > 0) {
+                        for (SDKInitModel.DataBean.PaymentChannelsBean paymentChannel : paymentChannels) {
+                            //先判断地区是否匹配，再处理独占逻辑，未命中当前地区的规则直接跳过
+                            if (paymentChannel.getRegions().contains(userRegions)){
+                                if (paymentChannel.isExclusive() && paymentChannel.isEnabled()){
+                                    paymentOptions.clear();
+                                }
+                                paymentOptions.add(paymentChannel.getChannel());
+                            }
                         }
                     }
+                    //回调游戏客户端
+                    String jsonStr = GsonUtils.tojsonString(paymentOptions);
+                    callback.onSuccess(jsonStr);
                 }
-            }
 
-            //统一回调游戏客户端
-            String jsonStr = GsonUtils.tojsonString(paymentOptions);
-            callback.onSuccess(jsonStr);
+                @Override
+                public void onFailure(String msg) {
+                    callback.onFailure(msg);
+                }
+            });
+
         } catch (Exception e) {
             callback.onFailure(e.getMessage());
             e.printStackTrace();
         }
     }
+
+    /**
+     * 这一步是告诉游戏客户端，当前适用哪些支付方式
+     * @param activity
+     * @param callback
+     */
+//    public void getPaymentOptions(Activity activity, NetCallBack callback) {
+//        if (callback == null) return;
+//        try {
+//            List<String> paymentOptions = new ArrayList<>();
+//            paymentOptions.add("native");
+//            String userRegions = SDKGameUtils.getUserRegions(activity).toUpperCase();//当前用户的国家或地区
+//            // 获取初始化时下发的支付渠道
+//            List<SDKInitModel.DataBean.PaymentChannelsBean> paymentChannels = SDKManager.getInstance().getInitData().getData().getPayment_channels();
+//
+//            if (paymentChannels != null && paymentChannels.size() > 0) {
+//                for (SDKInitModel.DataBean.PaymentChannelsBean paymentChannel : paymentChannels) {
+//                    //先判断地区是否匹配，再处理独占逻辑，未命中当前地区的规则直接跳过
+//                    if (paymentChannel.getRegions().contains(userRegions)){
+//                        if (paymentChannel.isExclusive() && paymentChannel.isEnabled()){
+//                            paymentOptions.clear();
+//                        }
+//                        paymentOptions.add(paymentChannel.getChannel());
+//                    }
+//                }
+//            }
+//
+//
+//            //回调游戏客户端
+//            String jsonStr = GsonUtils.tojsonString(paymentOptions);
+//            callback.onSuccess(jsonStr);
+//        } catch (Exception e) {
+//            callback.onFailure(e.getMessage());
+//            e.printStackTrace();
+//        }
+//    }
 
     /**
      * 按不同渠道（原生支付，Xsolla，Aghanim）发起支付
