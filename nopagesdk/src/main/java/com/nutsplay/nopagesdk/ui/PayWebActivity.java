@@ -216,9 +216,11 @@ public class PayWebActivity extends BaseActivity {
                 @Override
                 public void onFailure(String msg) {
                     LogUtils.d(TAG, "查询订单失败：" + msg);
+                    SDKManager.getInstance().getPurchaseCallBack().onFailure(SDKConstant.Error,msg);
                 }
             });
         } catch (Exception e) {
+            SDKManager.getInstance().getPurchaseCallBack().onFailure(SDKConstant.Error,e.getMessage());
             e.printStackTrace();
         }
 

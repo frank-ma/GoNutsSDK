@@ -4099,9 +4099,11 @@ public class SDKManager {
             SDKGameUtils.getUserRegions(activity, new NetCallBack() {
                 @Override
                 public void onSuccess(String result) {
+                    if (result.equalsIgnoreCase("RUS")){
+                        result = "RU";
+                    }
                     String userRegions = result.toUpperCase();//当前用户的国家或地区
                     LogUtils.e(TAG,"用户所在国家："+userRegions);
-
                     // 获取初始化时下发的支付渠道
                     List<SDKInitModel.DataBean.PaymentChannelsBean> paymentChannels = SDKManager.getInstance().getInitData().getData().getPayment_channels();
 
@@ -4109,10 +4111,23 @@ public class SDKManager {
                         for (SDKInitModel.DataBean.PaymentChannelsBean paymentChannel : paymentChannels) {
                             //先判断地区是否匹配，再处理独占逻辑，未命中当前地区的规则直接跳过
                             if (paymentChannel.getRegions().contains(userRegions)){
-                                if (paymentChannel.isExclusive() && paymentChannel.isEnabled()){
+                                if (paymentChannel.isExclusive()){
+                                    //独占渠道
                                     paymentOptions.clear();
+                                    if (paymentChannel.isEnabled()){
+                                        //独占渠道可用，不可用直接返回[]
+                                        if (!paymentOptions.contains(paymentChannel.getChannel())){
+                                            paymentOptions.add(paymentChannel.getChannel());
+                                        }
+                                    }
+                                }else {
+                                    //非独占渠道
+                                    if (paymentChannel.isEnabled()){
+                                        if (!paymentOptions.contains(paymentChannel.getChannel())){
+                                            paymentOptions.add(paymentChannel.getChannel());
+                                        }
+                                    }
                                 }
-                                paymentOptions.add(paymentChannel.getChannel());
                             }
                         }
                     }

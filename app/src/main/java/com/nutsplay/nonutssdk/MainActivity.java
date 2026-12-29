@@ -61,8 +61,8 @@ public class MainActivity extends SDKBaseActivity {
 //    private String buglyId = "36386748bb";
 
     String referenceId = "com.familygo.simgame.android.googleplay.1";
-//    private String clientId = "5dad5c14e73f210d548bf491";//海战（sdk测试）
-    private String clientId = "67fd2b2395b52694179f8ffb";//FT2
+    private String clientId = "5dad5c14e73f210d548bf491";//海战（sdk测试）
+//    private String clientId = "67fd2b2395b52694179f8ffb";//FT2
 
     private String appsflyerId = "VBmCBKvNg5uvd4iiLZSx7J";
     private String buglyId = "36386748bb";
