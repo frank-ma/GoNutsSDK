@@ -1002,7 +1002,7 @@ public class GooglePayHelp implements PurchasesUpdatedListener {
             initGoogleIAP(activity, new BillingClientStateListener() {
                 @Override
                 public void onBillingServiceDisconnected() {
-
+                    callBack.onFailure("Billing Service Disconnected");
                 }
 
                 @Override
