@@ -964,27 +964,34 @@ public class SDKGameUtils {
             GooglePayHelp.getInstance().getUserCountry(context, new NetCallBack() {
                 @Override
                 public void onSuccess(String result) {
-                    netCallBack.onSuccess(result);
+                    if (StringUtils.isNotBlank(result) && result.equalsIgnoreCase("RUS")){
+                        result = "RU";
+                    }
+                    netCallBack.onSuccess(result.toUpperCase(Locale.ROOT));
                 }
 
                 @Override
                 public void onFailure(String msg) {
                     TelephonyManager telephonyManager = (TelephonyManager) context.getSystemService(Context.TELEPHONY_SERVICE);
                     String country = Locale.getDefault().getCountry().toUpperCase(Locale.ROOT); //都转成大写
+                    String result ="";
                     if (telephonyManager == null) {
                         //平板/无 SIM 设备：getSystemService 可能返回 null
-                        netCallBack.onSuccess(country);
+                        result = country;
                     } else {
-                        String simCountryIso = telephonyManager.getSimCountryIso().toUpperCase(Locale.ROOT); //都转成大写
-                        if (StringUtils.isEmpty(simCountryIso)) {
-                            // 获取不到 SIM 卡
-                            netCallBack.onSuccess(country);
-                        } else {
-                            //能获取到 SIM 卡
-                            LogUtils.e("simCountryIso", simCountryIso);
-                            netCallBack.onSuccess(simCountryIso);
+                        String iso = telephonyManager.getSimCountryIso();
+                        if (StringUtils.isEmpty(iso)){
+                            result = country;
+                        }else {
+                            result = iso.toUpperCase(Locale.ROOT);//都转成大写
                         }
                     }
+
+                    //统一回调 result
+                    if (StringUtils.isNotBlank(result) && result.equalsIgnoreCase("RUS")){
+                        result = "RU";
+                    }
+                    netCallBack.onSuccess(result);
                 }
             });
         }catch (Exception e){

@@ -36,11 +36,11 @@ import com.nutsplay.nopagesdk.callback.isThirdPaySupportCallBack;
 import com.nutsplay.nopagesdk.facebook.FacebookUser;
 import com.nutsplay.nopagesdk.kernel.SDK;
 import com.nutsplay.nopagesdk.kernel.SDKConstant;
-import com.nutsplay.nopagesdk.manager.GooglePayHelp;
 import com.nutsplay.nopagesdk.manager.HelpShiftManager;
 import com.nutsplay.nopagesdk.ui.SDKBaseActivity;
 import com.nutsplay.nopagesdk.utils.DeviceUtils;
 import com.nutsplay.nopagesdk.utils.FileUtils;
+import com.nutsplay.nopagesdk.utils.SDKGameUtils;
 import com.nutspower.commonlibrary.utils.LogUtils;
 import com.nutspower.nutsgamesdk.R;
 
@@ -1209,7 +1209,19 @@ public class MainActivity extends SDKBaseActivity {
     }
 
     public void getCountryCode(View view){
-        GooglePayHelp.getInstance().getUserCountry(this, new NetCallBack() {
+//        GooglePayHelp.getInstance().getUserCountry(this, new NetCallBack() {
+//            @Override
+//            public void onSuccess(String result) {
+//                showLog("用户国家代码："+result);
+//            }
+//
+//            @Override
+//            public void onFailure(String msg) {
+//                showLog("获取用户国家代码失败:"+msg);
+//            }
+//        });
+
+        SDKGameUtils.getUserRegions(this, new NetCallBack() {
             @Override
             public void onSuccess(String result) {
                 showLog("用户国家代码："+result);

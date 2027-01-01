@@ -4098,11 +4098,7 @@ public class SDKManager {
             paymentOptions.add("native");
             SDKGameUtils.getUserRegions(activity, new NetCallBack() {
                 @Override
-                public void onSuccess(String result) {
-                    if (result.equalsIgnoreCase("RUS")){
-                        result = "RU";
-                    }
-                    String userRegions = result.toUpperCase();//当前用户的国家或地区
+                public void onSuccess(String userRegions) {
                     LogUtils.e(TAG,"用户所在国家："+userRegions);
                     // 获取初始化时下发的支付渠道
                     List<SDKInitModel.DataBean.PaymentChannelsBean> paymentChannels = SDKManager.getInstance().getInitData().getData().getPayment_channels();
@@ -4115,7 +4111,7 @@ public class SDKManager {
                                     //独占渠道
                                     paymentOptions.clear();
                                     if (paymentChannel.isEnabled()){
-                                        //独占渠道可用，不可用直接返回[]
+                                        //独占渠道可用再添加渠道，不可用则直接返回[]
                                         if (!paymentOptions.contains(paymentChannel.getChannel())){
                                             paymentOptions.add(paymentChannel.getChannel());
                                         }

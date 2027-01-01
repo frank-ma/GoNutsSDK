@@ -1,6 +1,8 @@
 package com.nutsplay.nopagesdk.manager;
 
 import android.app.Activity;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -25,6 +27,8 @@ import com.android.billingclient.api.QueryProductDetailsParams;
 import com.android.billingclient.api.QueryProductDetailsResult;
 import com.android.billingclient.api.QueryPurchasesParams;
 import com.android.billingclient.api.UnfetchedProduct;
+import com.google.android.gms.common.ConnectionResult;
+import com.google.android.gms.common.GoogleApiAvailability;
 import com.google.common.collect.ImmutableList;
 import com.nutsplay.nopagesdk.beans.PayResult;
 import com.nutsplay.nopagesdk.beans.SDKOrderModel;
@@ -46,6 +50,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Created by frankma on 2019-09-25 15:40
@@ -992,40 +997,151 @@ public class GooglePayHelp implements PurchasesUpdatedListener {
         }
     }
 
+
+//    public void getUserCountrycopy(Activity activity,NetCallBack callBack){
+//        try {
+//            int available = GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(activity);
+//            if (available != 0){
+//                //谷歌服务不可用直接回调失败
+//                callBack.onFailure("GooglePlay Services unavailable");
+//                return;
+//            }
+//
+//            initGoogleIAP(activity, new BillingClientStateListener() {
+//                @Override
+//                public void onBillingServiceDisconnected() {
+//                    callBack.onFailure("Billing Service Disconnected");
+//                }
+//
+//                @Override
+//                public void onBillingSetupFinished(@NonNull BillingResult billingResult) {
+//                    if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK) {
+//                        GetBillingConfigParams configParams = GetBillingConfigParams.newBuilder().build();
+//
+//                        LogUtils.e(billingClient.getConnectionState()+"");
+//                        if (billingClient.getConnectionState() == BillingClient.ConnectionState.CONNECTED) {
+//                            LogUtils.e(billingClient.getConnectionState()+"");
+//                        }else {
+//                            callBack.onFailure("BillingClient ConnectionState DISCONNECTED");
+//                        }
+//
+//                        billingClient.getBillingConfigAsync(configParams, (result, billingConfig) -> {
+//                            if (result.getResponseCode() == BillingClient.BillingResponseCode.OK && billingConfig != null) {
+//                                callBack.onSuccess(billingConfig.getCountryCode());// ISO-3166-1 alpha-2，如 "US"
+//                            }else {
+//                                callBack.onFailure(result.getDebugMessage());
+//                            }
+//                        });
+//                    }else {
+//                        callBack.onFailure(billingResult.getDebugMessage());
+//                    }
+//                }
+//            });
+//
+//        }catch (Exception e){
+//            callBack.onFailure(e.getMessage());
+//            e.printStackTrace();
+//        }
+//    }
+
+
     /**
      * 读取用户谷歌商店配置的国家
      * @param activity
      * @return
      */
     public void getUserCountry(Activity activity,NetCallBack callBack){
+        if (callBack == null || activity == null) {
+            return;
+        }
+
+        final AtomicBoolean done = new AtomicBoolean(false);
+        final Handler mainHandler = new Handler(Looper.getMainLooper());
+
+        final Runnable timeoutTask = new Runnable() {
+            @Override
+            public void run() {
+                // 超时先抢占 done，后续任何 Billing 回调都会被丢弃
+                deliverCountryFailure(done, mainHandler, null, callBack,
+                        "get billing config timeout");
+            }
+        };
+
+
         try {
+            int available = GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(activity);
+            if (available != ConnectionResult.SUCCESS) {
+                deliverCountryFailure(done, mainHandler, timeoutTask, callBack, "GooglePlay Services unavailable");
+                return;
+            }
+
+            // 计时器要在 startConnection 之前启动，覆盖「连接回调也不回来」的情况
+            mainHandler.postDelayed(timeoutTask, 2500);//2.5秒超时
+
             initGoogleIAP(activity, new BillingClientStateListener() {
                 @Override
                 public void onBillingServiceDisconnected() {
-
+                    deliverCountryFailure(done, mainHandler, timeoutTask, callBack,
+                            "Billing Service Disconnected");
                 }
 
                 @Override
                 public void onBillingSetupFinished(@NonNull BillingResult billingResult) {
-                    if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK) {
-                        GetBillingConfigParams configParams = GetBillingConfigParams.newBuilder().build();
-                        billingClient.getBillingConfigAsync(configParams, (result, billingConfig) -> {
-                            if (result.getResponseCode() == BillingClient.BillingResponseCode.OK && billingConfig != null) {
-                                callBack.onSuccess(billingConfig.getCountryCode());// ISO-3166-1 alpha-2，如 "US"
-                            }else {
-                                callBack.onFailure(result.getDebugMessage());
-                            }
-                        });
-                    }else {
-                        callBack.onFailure(billingResult.getDebugMessage());
+                    if (billingResult.getResponseCode() != BillingClient.BillingResponseCode.OK) {
+                        deliverCountryFailure(done, mainHandler, timeoutTask, callBack, billingResult.getDebugMessage());
+                        return;
                     }
+
+                    // 保留该判断仅作为「服务确实已绑定」的门禁，不能用来判断 VPN
+                    if (billingClient == null
+                            || billingClient.getConnectionState()
+                            != BillingClient.ConnectionState.CONNECTED) {
+                        deliverCountryFailure(done, mainHandler, timeoutTask, callBack,
+                                "BillingClient not connected");
+                        return;
+                    }
+
+                    GetBillingConfigParams configParams = GetBillingConfigParams.newBuilder().build();
+                    billingClient.getBillingConfigAsync(configParams, (result, billingConfig) -> {
+                        if (result.getResponseCode() == BillingClient.BillingResponseCode.OK
+                                && billingConfig != null
+                                && billingConfig.getCountryCode() != null
+                                && !billingConfig.getCountryCode().isEmpty()) {
+                            deliverCountrySuccess(done, mainHandler, timeoutTask, callBack,
+                                    billingConfig.getCountryCode());
+                        } else {
+                            deliverCountryFailure(done, mainHandler, timeoutTask, callBack,
+                                    result.getDebugMessage());
+                        }
+                    });
                 }
             });
 
-        }catch (Exception e){
-            callBack.onFailure(e.getMessage());
-            e.printStackTrace();
+        } catch (Exception e) {
+            deliverCountryFailure(done, mainHandler, timeoutTask, callBack, e.getMessage());
         }
     }
+
+
+    private static void deliverCountrySuccess(AtomicBoolean done, Handler mainHandler,
+                                              Runnable timeoutTask, NetCallBack callBack,
+                                              String country) {
+        if (done.compareAndSet(false, true)) {
+            if (timeoutTask != null) mainHandler.removeCallbacks(timeoutTask);
+            mainHandler.post(() -> callBack.onSuccess(country));
+        }
+    }
+
+    private static void deliverCountryFailure(AtomicBoolean done, Handler mainHandler,
+                                              Runnable timeoutTask, NetCallBack callBack,
+                                              String msg) {
+        if (done.compareAndSet(false, true)) {
+            if (timeoutTask != null) mainHandler.removeCallbacks(timeoutTask);
+            mainHandler.post(() -> callBack.onFailure(msg));
+        }
+    }
+
+
+
 
 }
